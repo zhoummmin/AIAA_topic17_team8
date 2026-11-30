@@ -265,7 +265,7 @@ Increasing the number of discrete actions does not improve DQN consistently. DQN
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\figwidth,height=\figmaxheight,keepaspectratio]{figures/01_test2025_profits.pdf}
+\includegraphics[width=.85\linewidth,keepaspectratio]{figures/01_test2025_profits.pdf}
 \caption{Net profit in the extended 2025 comparison window. The DQN grids and continuous PPO are compared with categorical PPO and informative baselines. Individual training seeds are shown.}
 \label{fig:profits}
 \end{figure}
@@ -277,7 +277,7 @@ On the new holdout, continuous PPO achieves EUR~6,742.99 compared with EUR~6,593
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\figwidth,height=\figmaxheight,keepaspectratio]{figures/02_fresh_sep2025_cumulative.pdf}
+\includegraphics[width=.90\linewidth,keepaspectratio]{figures/02_fresh_sep2025_cumulative.pdf}
 \caption{Cumulative profit on the newly held-out September 2025 period. The DQN reference was selected on validation. Shading represents sample SD across policy seeds, not a confidence interval.}
 \label{fig:holdout}
 \end{figure}
@@ -288,7 +288,7 @@ Figures~\ref{fig:holdout} and~\ref{fig:learning} complement the final-profit com
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\figwidth,height=\figmaxheight,keepaspectratio]{figures/03_learning.pdf}
+\includegraphics[width=.83\linewidth,keepaspectratio]{figures/03_learning.pdf}
 \caption{Validation learning curves under equal online interaction budgets. Differences in trajectories characterize learning behavior but do not identify an isolated optimization mechanism.}
 \label{fig:learning}
 \end{figure}
@@ -323,7 +323,7 @@ We next intervene on the trained continuous PPO policies by rounding their comma
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\figwidth,height=\figmaxheight,keepaspectratio]{figures/04_quantization.pdf}
+\includegraphics[width=.48\linewidth,keepaspectratio]{figures/04_quantization.pdf}
 \caption{Closed-loop command quantization of frozen continuous PPO policies. Policy weights are unchanged; the modified actions produce new subsequent observations. Dots represent policy seeds and bars summarize sample SD.}
 \label{fig:quantization}
 \end{figure}
@@ -342,7 +342,7 @@ The action distributions and physical constraints help explain this insensitivit
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\figwidth,height=\figmaxheight,keepaspectratio]{figures/05_requested_power.pdf}
+\includegraphics[width=.65\linewidth,keepaspectratio]{figures/05_requested_power.pdf}
 \caption{Requested power distributions. Discrete controllers select grid commands, whereas continuous PPO can request intermediate powers; the common physical projection may map different requests to the same executed power.}
 \label{fig:commands}
 \end{figure}
@@ -372,7 +372,7 @@ Continuous PPO has the largest positive mean difference in the high-difficulty g
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\figwidth,height=\figmaxheight,keepaspectratio]{figures/06_price_difficulty.pdf}
+\includegraphics[width=.55\linewidth,keepaspectratio]{figures/06_price_difficulty.pdf}
 \caption{Comparison across retrospective price-prediction difficulty strata. The groups characterize forecast errors rather than experimentally controlled uncertainty.}
 \label{fig:difficulty}
 \end{figure}
@@ -516,7 +516,7 @@ Figure~\ref{fig:behavior} illustrates the price, battery inventory and power sch
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\figwidth,height=0.55\textheight,keepaspectratio]{figures/07_behavior_case.pdf}
+\includegraphics[width=.76\linewidth,keepaspectratio]{figures/07_behavior_case.pdf}
 \caption{Representative hourly dispatch under the same price trajectory, showing price opportunities, battery inventory and executed power. The fixed seed and median paired-advantage day provide an illustrative, non-cherry-picked case rather than a statistical comparison.}
 \label{fig:behavior}
 \end{figure}
