@@ -28,7 +28,7 @@
 \renewcommand{\topfraction}{.92}
 \renewcommand{\bottomfraction}{.88}
 \renewcommand{\textfraction}{.06}
-\renewcommand{\floatpagefraction}{.65}
+\renewcommand{\floatpagefraction}{.85}
 \setcounter{topnumber}{3}
 \setcounter{bottomnumber}{2}
 \setcounter{totalnumber}{4}
@@ -256,7 +256,7 @@ These findings do not contradict Eq.~\eqref{eq:nested}: a richer action set expa
 \subsection{Discrete versus continuous RL controllers}
 On the holdout, continuous PPO earns EUR~6,742.99 versus EUR~6,593.14 for DQN~3, a difference of EUR~149.85 (2.27\%). The daily advantage of EUR~5.17 has a descriptive 95\% interval of EUR~$[-4.30,15.24]$; winter and extended-period primary intervals also include zero. Neither reliable superiority nor equivalence is established.
 
-\begin{figure}[!htbp]
+\begin{figure}[!htb]
 \centering
 \includegraphics[width=.85\linewidth,keepaspectratio]{figures/02_fresh_sep2025_cumulative.pdf}
 \caption{Cumulative profit on the newly held-out September 2025 period. The DQN reference was selected on validation. Shading represents sample SD across policy seeds, not a confidence interval.}
@@ -265,7 +265,7 @@ On the holdout, continuous PPO earns EUR~6,742.99 versus EUR~6,593.14 for DQN~3,
 
 Categorical PPO has the highest learned mean in every window (EUR~6,831.02 in September). Comparing categorical PPO with DQN~9 holds the grid fixed; comparing PPO variants holds the algorithm family fixed. Continuous control does not automatically yield higher learned profit. Figures~\ref{fig:holdout} and~\ref{fig:learning} show cumulative and validation returns; the mean ranking alone does not establish statistical dominance.
 
-\begin{figure}[!htbp]
+\begin{figure}[!htb]
 \centering
 \includegraphics[width=.77\linewidth,keepaspectratio]{figures/03_learning.pdf}
 \caption{Validation learning curves under equal online interaction budgets. Differences in trajectories characterize learning behavior but do not identify an isolated optimization mechanism.}
