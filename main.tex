@@ -132,7 +132,7 @@ The shared projection enforces capacity and terminal reachability. It can produc
 J^*_3\leq J^*_9\leq J^*_{17}\leq J^*_{\mathrm{cont}}.
 \label{eq:nested}
 \end{equation}
-This concerns optimal policies, not the returns of finite-budget learners.
+The corresponding command spacings are 0.5, 0.125 and 0.0625 MW. The inequality concerns optimal policies, not the returns of finite-budget learners.
 
 \section{Reinforcement learning methods}
 We use Stable-Baselines3 (SB3) 2.5.0~\cite{raffin2021,sb3dqn,sb3ppo} and the same Gymnasium environment. Rewards are divided by 100 during training; evaluation uses unscaled profit. We set $\gamma=1$ for the finite-horizon objective.
@@ -148,7 +148,7 @@ y_t&=\frac{r_t}{100}+\gamma(1-d_t)
 \right],
 \label{eq:dqn}
 \end{align}
-where $\bar\theta$ is the periodically synchronized target network. The output layer has $K$ action values; other architectural choices are fixed across grids. We use vanilla DQN and greedy evaluation.
+where $\bar\theta$ is the periodically synchronized target network. Replay permits off-policy learning from previously collected transitions, while the target network stabilizes bootstrapping. The output layer has $K$ action values; other architectural choices are fixed across grids. With uniform random exploration, each command receives probability $\epsilon/K$ from the exploration component. Increasing $K$ therefore reduces exploratory coverage per command at a fixed interaction budget, although actual state--action coverage depends on the learned policy. We use vanilla DQN and greedy evaluation.
 
 \subsection{Proximal policy optimization}
 PPO is an on-policy actor--critic method. For the old policy $\pi_{\theta_{\mathrm{old}}}$, define
@@ -170,7 +170,7 @@ where $\hat A_t$ is the generalized advantage estimate (GAE), calculated from th
 +\gamma(1-d_t)V_\phi(s_{t+1})-V_\phi(s_t),\\
 \hat A_t&=\sum_{l=0}^{T-t-1}(\gamma\lambda)^l\delta_{t+l},
 \end{align}
-GAE is truncated at episode and rollout boundaries. We use $\lambda=0.95$, $\epsilon=0.2$ and a value-function loss (Appendix~\ref{app:training}). Continuous PPO parameterizes a Gaussian; SB3 bounds the sampled command before physical projection. Categorical PPO predicts probabilities over nine commands. Evaluation uses the bounded Gaussian mean or categorical mode. The categorical control helps separate algorithm and action representation effects without eliminating differences in policy parameterization or optimization.
+GAE is truncated at episode and rollout boundaries. It trades off variance and bootstrapping bias through $\lambda$, while clipping limits the surrogate incentive for large policy-ratio changes. We use $\lambda=0.95$, $\epsilon=0.2$ and a value-function loss (Appendix~\ref{app:training}). Unlike DQN's replay-based updates, PPO updates the actor and critic using recent rollouts. Continuous PPO parameterizes a Gaussian; SB3 bounds the sampled command before physical projection. Categorical PPO predicts probabilities over nine commands. Evaluation uses the bounded Gaussian mean or categorical mode. The categorical control helps separate algorithm and action representation effects without eliminating differences in policy parameterization or optimization.
 
 \section{Experimental setup}
 \subsection{Electricity prices and chronological splits}
@@ -197,7 +197,7 @@ Extended comparison & Jan--Aug 2025 & 243 & Exploratory evaluation\\
 The earlier comparison periods were inspected during development. The September holdout was first evaluated after all 25 checkpoints and the primary DQN grid were locked, and was not used for retuning. Its cutoff precedes the transition to 15-minute market intervals~\cite{smard}.
 
 \subsection{Training and comparison protocol}
-Each of the five settings uses seeds 0--4 and 122,880 transitions per seed (3,072,000 total). Episodes sample training days with replacement, preserving within-day order. Networks have hidden widths 64/64; DQN uses ReLU and PPO separate Tanh actor/critic networks. Validation is performed initially, every 6,144 steps and after training; each seed retains its best checkpoint. Mean validation profit selects DQN~3 before holdout evaluation. Equal interactions do not imply equal parameter counts, gradient updates or wall time. Hyperparameters are in Appendix~\ref{app:training}.
+Each of the five settings uses seeds 0--4 and 122,880 transitions per seed (3,072,000 total). Episodes sample training days with replacement, preserving within-day order. Networks have hidden widths 64/64; DQN uses ReLU and PPO separate Tanh actor/critic networks. Validation is performed initially, every 6,144 steps and after training; each seed retains its best checkpoint. Mean validation profit selects DQN~3 before holdout evaluation. Thus checkpoint selection is performed within each seed, while grid selection aggregates across seeds; neither uses the September prices. Each training budget corresponds to 5,120 daily episodes. Equal interactions do not imply equal parameter counts, gradient updates or wall time. Hyperparameters are in Appendix~\ref{app:training}.
 
 \subsection{Baselines and diagnostic controls}
 Causal baselines include no trade, validation-tuned fixed and rolling thresholds, and forecast-plus-MILP. The latter forecasts prices with the preceding seven days' same-hour mean, optionally blended with yesterday (blend selected on validation); it plans, executes one action and replans each hour. A perfect-foresight MILP gives an information-advantaged bound. With nonnegative charge/discharge powers $q_t^+,q_t^-$ and binary charging-mode indicator $z_t$, the oracle solves
@@ -213,7 +213,12 @@ Causal baselines include no trade, validation-tuned fixed and rolling thresholds
 0\leq q_t^-\leq P_{\max}(1-z_t),\\
 &0\leq e_t\leq E_{\max},\quad e_0=e_T=1.
 \end{align}
-The binary mode prevents simultaneous flows, particularly important at negative prices. SciPy/HiGHS MILP~\cite{scipy} requires optimal solver status (requested relative gap $10^{-9}$), with independent feasibility and cash-flow checks. We solve the projected three-command perfect-foresight problem by exact backward dynamic programming on reachable energy states ($1/760$ MWh lattice). Frozen continuous PPO commands are also rounded to each discrete grid without retraining; observations update after each modified action, testing closed-loop execution precision.
+The binary mode prevents simultaneous flows, particularly important at negative prices. SciPy/HiGHS MILP~\cite{scipy} requires optimal solver status (requested relative gap $10^{-9}$), with independent feasibility and cash-flow checks. We solve the projected three-command perfect-foresight problem by exact backward dynamic programming on reachable energy states ($1/760$ MWh lattice). With known prices, its recursion is
+\[
+F_t(e)=\max_{\tilde u\in\mathcal A_3}
+\{r_t(e,u)+F_{t+1}(e+\Delta e(u))\},
+\]
+where $u$ is given by Eq.~\eqref{eq:projection} and the terminal value is zero at $e_T=1$ MWh (infeasible otherwise). Frozen continuous PPO commands are also rounded to each discrete grid without retraining; observations update after each modified action, testing closed-loop execution precision.
 
 \subsection{Evaluation metrics and uncertainty}
 We report total net profit (EUR), mean and sample SD across five seeds, with continuous PPO versus validation-selected DQN on September as the primary contrast. Descriptive 95\% intervals use 10,000 bootstrap replicates with seed resampling and paired circular seven-day date blocks. Separately trained policies are resampled independently; raw and quantized PPO are paired by seed. With five seeds and 29 holdout days, intervals are descriptive and secondary comparisons are not multiplicity-adjusted. Diagnostics include cumulative profit, power distributions, projection, throughput and downside risk.
@@ -257,7 +262,7 @@ DQN~17 earns less than DQN~3 in every window. DQN~9 slightly outperforms DQN~3 i
 \label{fig:profits}
 \end{figure}
 
-These findings do not contradict Eq.~\eqref{eq:nested}: a richer action set expands the space of possible policies, but does not guarantee that a finite-budget learner will find a better policy. More action values to estimate and explore are plausible reasons for the degradation at higher resolution. However, the present experiment does not identify a unique learning mechanism.
+Relative to DQN~3, the finer 17-command grid loses approximately EUR~369 in winter, EUR~1,483 in the extended period and EUR~239 in September (Table~\ref{tab:profit}). Thus reducing the command spacing eightfold does not translate into better realized control. The shared projection may also collapse multiple requested commands to the same executed power, making additional action values partly redundant near constraints.
 
 \subsection{Discrete versus continuous RL controllers}
 On the holdout, continuous PPO earns EUR~6,742.99 versus EUR~6,593.14 for DQN~3, a difference of EUR~149.85 (2.27\%). The daily advantage of EUR~5.17 has a descriptive 95\% interval of EUR~$[-4.30,15.24]$; winter and extended-period primary intervals also include zero. Neither reliable superiority nor equivalence is established.
@@ -269,7 +274,9 @@ On the holdout, continuous PPO earns EUR~6,742.99 versus EUR~6,593.14 for DQN~3,
 \label{fig:holdout}
 \end{figure}
 
-Categorical PPO has the highest learned mean in every window (EUR~6,831.02 in September). Comparing categorical PPO with DQN~9 holds the grid fixed; comparing PPO variants holds the algorithm family fixed. Continuous control does not automatically yield higher learned profit. Figures~\ref{fig:holdout} and~\ref{fig:learning} show cumulative and validation returns; the mean ranking alone does not establish statistical dominance.
+Categorical PPO has the highest learned mean in every window (EUR~6,831.02 in September). Comparing categorical PPO with DQN~9 holds the grid fixed; comparing PPO variants holds the algorithm family fixed. Continuous control does not automatically yield higher learned profit. Figure~\ref{fig:holdout} shows that the primary RL controllers follow similar cumulative-profit trajectories. Figure~\ref{fig:learning} shows rapid early validation gains followed by smaller improvements, with overlapping seed variation. The mean ranking alone does not establish statistical dominance.
+
+The causal forecast-plus-MILP is an important comparator: it exceeds both primary RL controllers in winter, whereas continuous PPO and DQN~3 exceed it in both 2025 windows. On the holdout, their mean advantages over this baseline are approximately EUR~964 and EUR~814, respectively. The results therefore show that learned dispatch can outperform the tested causal planning baseline, but not uniformly across price regimes.
 
 \begin{figure}[!htb]
 \centering
@@ -314,7 +321,7 @@ J(\pi_{\mathrm{PPO}})-J(\pi_{\mathrm{DQN3}})
 149.85&=11.25+138.60\quad(\eur).
 \label{eq:decomposition}
 \end{align}
-Here $J$ denotes empirical holdout profit. Most of the point-estimate gap remains at the same nominal command count; it is not a pure algorithm effect, since PPO was trained continuously and the policy class and state feedback differ. The small rounding effect indicates fine execution magnitudes are not essential for the observed PPO return.
+Here $J$ denotes empirical holdout profit. Most of the point-estimate gap remains at the same nominal command count; it is not a pure algorithm effect, since PPO was trained continuously and the policy class and state feedback differ. The small rounding effect (EUR~11.25, approximately 0.17\% of continuous PPO profit) indicates fine execution magnitudes are not essential for the observed PPO return. Unlike comparing independently trained policies, the frozen-policy intervention holds learned weights fixed; it measures the sensitivity of the deployed policy to command quantization, including subsequent state feedback.
 
 In September, 36.1\% of continuous PPO commands are altered by capacity clipping and 11.7\% by terminal reachability (overlapping groups). At the original PPO states, three-command rounding leaves immediate executed power unchanged in 71.1\% of hours after projection, distinct from full closed-loop replay. The continuous oracle uses maximum-magnitude or near-idle power in 81.6\% of hours. PPO requests an endpoint in 48.5\% of hours, matching the frequency of its Gaussian mean outside the box. Endpoint concentration reflects both economics and bounded execution (Fig.~\ref{fig:commands}).
 
@@ -355,7 +362,7 @@ High & 74 & 148.75 & 154.33 & 5.59\\
 \end{tabular*}
 \end{table}
 
-Continuous PPO has its largest extended-period mean advantage in the high-difficulty group (EUR~5.59/day), but September lacks a consistent monotonic pattern and some groups are small (Table~\ref{tab:difficulty}, Fig.~\ref{fig:difficulty}). A systematic uncertainty-dependent advantage is not established.
+Continuous PPO has its largest extended-period mean advantage in the high-difficulty group (EUR~5.59/day), but September lacks a consistent monotonic pattern and some groups are small (Table~\ref{tab:difficulty}, Fig.~\ref{fig:difficulty}). A systematic uncertainty-dependent advantage is not established. Moreover, both primary controllers earn more per day in the medium-difficulty group than in the high- or low-difficulty groups. Forecast error is therefore not interchangeable with arbitrage opportunity: realized price spreads and their timing also determine attainable profit.
 
 \begin{figure}[!htbp]
 \centering
@@ -364,7 +371,7 @@ Continuous PPO has its largest extended-period mean advantage in the high-diffic
 \label{fig:difficulty}
 \end{figure}
 
-Continuous PPO captures 38.6\% of perfect-foresight value in winter and 89.8\% in September. This variation combines price opportunities, distribution shift, limited information and imperfect learning; it is not exclusively forecasting error. Holdout mean internal throughput is 6.71 MWh/day for continuous PPO and 6.82 for DQN~3, so the PPO gain is not accompanied by higher cycling. Downside-risk diagnostics use individual policies rather than seed-averaged paths. Cost sensitivity revalues the same schedules at EUR~0, 2 and 5/MWh, not retrained policies.
+Continuous PPO captures 38.6\% of perfect-foresight value in winter and 89.8\% in September. This variation combines price opportunities, distribution shift, limited information and imperfect learning; it is not exclusively forecasting error. Holdout mean internal throughput is 6.71 MWh/day for continuous PPO and 6.82 for DQN~3, so the PPO gain is not accompanied by higher cycling. Equivalent full cycles are internal throughput divided by twice the battery capacity (4 MWh). Downside-risk diagnostics (losing days, worst-day profit, mean of the worst 10\% of daily profits and drawdown) use individual policies rather than seed-averaged paths. Cost sensitivity revalues the same schedules at EUR~0, 2 and 5/MWh, not retrained policies.
 
 \section{Discussion}
 \subsection{Why coarse commands can be economically sufficient}
@@ -383,7 +390,7 @@ With the specified parameters, profit is positive when $0.9025p_s-p_b>3.8$ EUR/M
 The immediate charging cost competes with the future marginal value of energy. A positive derivative favors larger charging, a negative derivative smaller charging; constraints or value-function kinks can yield partial-power decisions. Linear revenue and wear, together with off-grid execution supplied by projection, help explain the small precision premium. Negative prices can also make loss-inducing cycling profitable. Three commands are not necessarily optimal for other battery models.
 
 \subsection{Implications for reinforcement learning}
-Action-space expressiveness and learned performance differ. Categorical PPO's strong results and DQN's declining returns at higher resolution demonstrate that greater flexibility does not guarantee better learning. The holdout gaps to action-space-matched foresight optima are EUR~886.86 (DQN~3) and EUR~768.21 (continuous PPO), both much larger than the EUR~31.20 foresight precision premium. These shortfalls combine hidden prices and imperfect learning rather than isolating either component.
+Action-space expressiveness and learned performance differ. Categorical PPO's strong results and the lower mean return of DQN~17 relative to DQN~3 demonstrate that greater flexibility does not guarantee better learning. The holdout gaps to action-space-matched foresight optima are EUR~886.86 (DQN~3) and EUR~768.21 (continuous PPO), both much larger than the EUR~31.20 foresight precision premium. These shortfalls combine hidden prices and imperfect learning rather than isolating either component.
 
 \subsection{Limitations}
 Results depend on the linear battery, shared projection, hard daily terminal balance, one market, short holdout, five seeds and fixed training settings. Additional training or tuning could change rankings; different policy heads and update workloads remain. Frozen-policy quantization tests execution, not the value of continuous actions during training. Nonlinear degradation, transaction costs, capacity-to-power ratio, inter-day inventory, realistic bidding information and finer market intervals could alter the precision premium. More seeds and a longer untouched holdout are needed for broader claims.
