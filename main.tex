@@ -60,9 +60,15 @@ Battery Storage Arbitrage: Discretized DQN vs Continuous-Action PPO\par}
 {\large Min Zhou \qquad Boyu Han \qquad Jiahao Huo\par}
 \vspace{7pt}
 }
-\noindent\textbf{Abstract.}\quad
+\begin{center}
+\begin{minipage}{.84\linewidth}
+\small
+{\centering\bfseries Abstract\par}
+\vspace{3pt}
 We investigate whether finer power control improves battery arbitrage under uncertain electricity prices by comparing deep Q-networks (DQN) with 3, 9 and 17 discrete commands against continuous-action proximal policy optimization (PPO). All controllers share observations, battery dynamics, constraints and interaction budgets. Categorical PPO, frozen-policy quantization and perfect-foresight optimization help separate learning performance from action resolution. DQN with 17 commands earns less on average than DQN with three commands in all three evaluation windows. On a newly held-out 29-day period, continuous PPO earns EUR~6,743 versus EUR~6,593 for the validation-selected DQN, a 2.27\% mean advantage (descriptive 95\% interval for daily difference: EUR~$[-4.30,15.24]$). Three commands retain 99.38--99.58\% of the continuous perfect-foresight optimum, and rounding trained PPO commands changes mean profit by at most 1.10\%. Learning when to charge and discharge appears more consequential than increasing command precision in this battery model.
-\par\vspace{3pt}
+\end{minipage}
+\end{center}
+\vspace{1pt}
 
 \section{Introduction}
 Battery storage arbitrage exploits temporal electricity-price variation by charging at low prices and discharging at high prices. Charging occupies limited capacity; discharging sacrifices inventory that may be more valuable later. Conversion losses and cycling costs further constrain profit. Under sequential price revelation, the controller acts without knowing future prices.
