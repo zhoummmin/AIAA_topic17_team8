@@ -4,21 +4,49 @@
 \usepackage{lmodern}
 \usepackage[margin=23mm]{geometry}
 \usepackage{microtype,amsmath,amssymb}
-\usepackage{graphicx,booktabs,tabularx,array}
+\usepackage{graphicx,booktabs,tabularx,array,siunitx}
 \usepackage{caption,placeins}
 \usepackage{xcolor}
 \definecolor{navy}{HTML}{193956}
 \usepackage[colorlinks=true,linkcolor=navy,citecolor=navy,urlcolor=navy]{hyperref}
-\captionsetup{font=small,labelfont=bf}
+% Consistent academic table and figure layout
+\captionsetup{font=small,labelfont=bf,labelsep=period,
+  justification=raggedright,singlelinecheck=false}
+\captionsetup[table]{position=top,skip=6pt}
+\captionsetup[figure]{position=bottom,skip=6pt}
+\sisetup{group-separator={,},group-minimum-digits=4}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{Z}{>{\raggedleft\arraybackslash}X}
+\setlength{\tabcolsep}{7pt}
+\setlength{\aboverulesep}{0.55ex}
+\setlength{\belowrulesep}{0.55ex}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\setlength{\floatsep}{11pt plus 2pt minus 2pt}
+\setlength{\intextsep}{11pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.55}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+% Top-align float-only pages and avoid stretch between figures and tables.
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{12pt plus 2pt minus 2pt}
+\setlength{\@fpbot}{0pt plus 1fil}
+\makeatother
+\raggedbottom
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{4pt}
 \setlength{\emergencystretch}{2em}
-\renewcommand{\arraystretch}{1.14}
+\renewcommand{\arraystretch}{1.20}
 \newcommand{\clip}{\operatorname{clip}}
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\ind}{\mathbf{1}}
 \newcommand{\eur}{\text{EUR}}
-\newcommand{\figwidth}{0.93\linewidth}
+\newcommand{\figwidth}{0.96\linewidth}
+\newcommand{\figmaxheight}{0.35\textheight}
 
 \title{\vspace{-1.3em}\textbf{Battery Storage Arbitrage: Discretized DQN vs Continuous-Action PPO}}
 \author{Min Zhou \and Boyu Han \and Jiahao Huo}
@@ -153,19 +181,20 @@ Hourly German--Luxembourg (DE--LU) prices are obtained from the Fraunhofer Energ
 
 Published day-ahead prices are deliberately revealed to the controller one hour at a time. This provides a common benchmark for sequential decision-making under hidden future prices; it is not a simulation of actual day-ahead bidding, in which prices can be available before dispatch. The data chronology is shown in Table~\ref{tab:splits}.
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
 \centering\small
 \caption{Chronological data partition. All dates are UTC and inclusive.}
 \label{tab:splits}
-\begin{tabularx}{\linewidth}{@{}l l r X@{}}
+\begin{tabularx}{\linewidth}{@{}Y l r Y@{}}
 \toprule
-Role & Date range & Days & Purpose\\
+\textbf{Role} & \textbf{Date range} & \textbf{Days} & \textbf{Purpose}\\
 \midrule
 Training & Jan--Aug 2024 & 244 & Policy learning\\
 Validation & Sep--Oct 2024 & 61 & Checkpoint and grid selection\\
+\addlinespace[2pt]
 Winter comparison & Nov--Dec 2024 & 61 & Exploratory evaluation\\
 Extended comparison & Jan--Aug 2025 & 243 & Exploratory evaluation\\
-New holdout & Sep 1--29, 2025 & 29 & Locked final evaluation\\
+\textbf{New holdout} & Sep 1--29, 2025 & 29 & Locked final evaluation\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -206,86 +235,95 @@ To account descriptively for policy-seed variation and serial dependence between
 \subsection{Effect of discrete action resolution}
 Table~\ref{tab:profit} summarizes the achieved profit of the five learned settings and three informative baselines. The rolling threshold and forecast-plus-MILP baselines use causal information; the perfect-foresight MILP has access to future prices and is not a deployable competitor under the RL information setting.
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
 \centering\small
-\caption{Total net profit in EUR (mean $\pm$ sample SD over five seeds). Baselines are deterministic. Bold indicates the best learned mean in each window.}
+\caption{Total net profit (EUR). Learned controllers: mean $\pm$ sample SD across five seeds; baselines: deterministic profit. Bold means mark the best learned result in each window.}
 \label{tab:profit}
-\begin{tabular}{@{}lrrr@{}}
+\begin{tabularx}{\linewidth}{@{}Y Z Z Z@{}}
 \toprule
-Controller & Winter 2024 & Jan--Aug 2025 & Sep 2025 (new)\\
- & 61 days & 243 days & 29 days\\
+\textbf{Controller} & \textbf{Winter 2024} & \textbf{Jan--Aug 2025} & \textbf{Sep 2025 (new)}\\
+ & {\footnotesize 61 days} & {\footnotesize 243 days} & {\footnotesize 29 days}\\
 \midrule
+\multicolumn{4}{@{}l}{\textit{Learned controllers}}\\
+\addlinespace[1pt]
 DQN 3 & $3{,}683\pm1{,}017$ & $38{,}722\pm1{,}462$ & $6{,}593\pm140$\\
 DQN 9 & $3{,}794\pm1{,}190$ & $38{,}234\pm2{,}086$ & $6{,}549\pm157$\\
 DQN 17 & $3{,}314\pm1{,}654$ & $37{,}239\pm1{,}389$ & $6{,}354\pm248$\\
 Continuous PPO & $3{,}737\pm1{,}245$ & $39{,}142\pm1{,}480$ & $6{,}743\pm171$\\
 Categorical PPO 9 & $\mathbf{5{,}095}\pm1{,}051$ & $\mathbf{39{,}871}\pm937$ & $\mathbf{6{,}831}\pm110$\\
 \midrule
+\multicolumn{4}{@{}l}{\textit{Reference baselines}}\\
+\addlinespace[1pt]
 Rolling threshold & 2,985 & 20,975 & 4,425\\
 Forecast + MILP & 4,194 & 34,256 & 5,779\\
 Foresight MILP & 9,674 & 48,174 & 7,511\\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
-\begin{figure}[htbp]
+Increasing the number of discrete actions does not improve DQN consistently. DQN~17 achieves lower mean profit than DQN~3 in every evaluation period. DQN~9 slightly outperforms DQN~3 in winter, but DQN~3 attains the highest DQN mean in both 2025 periods (Table~\ref{tab:profit}, Fig.~\ref{fig:profits}).
+
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\figwidth,height=0.42\textheight,keepaspectratio]{figures/01_test2025_profits.pdf}
+\includegraphics[width=\figwidth,height=\figmaxheight,keepaspectratio]{figures/01_test2025_profits.pdf}
 \caption{Net profit in the extended 2025 comparison window. The DQN grids and continuous PPO are compared with categorical PPO and informative baselines. Individual training seeds are shown.}
 \label{fig:profits}
 \end{figure}
 
-Increasing the number of discrete actions does not improve DQN consistently. DQN~17 achieves lower mean profit than DQN~3 in every evaluation period. DQN~9 slightly outperforms DQN~3 in winter, but DQN~3 attains the highest DQN mean in both 2025 periods (Table~\ref{tab:profit}, Fig.~\ref{fig:profits}).
-
 These findings do not contradict Eq.~\eqref{eq:nested}: a richer action set expands the space of possible policies, but does not guarantee that a finite-budget learner will find a better policy. More action values to estimate and explore are plausible reasons for the degradation at higher resolution. However, the present experiment does not identify a unique learning mechanism.
 
 \subsection{Discrete versus continuous RL controllers}
-\begin{figure}[htbp]
+On the new holdout, continuous PPO achieves EUR~6,742.99 compared with EUR~6,593.14 for DQN~3, a difference of EUR~149.85 (2.27\%). The corresponding mean daily advantage of EUR~5.17 has a descriptive 95\% bootstrap interval of EUR~$[-4.30,15.24]$. The primary comparison intervals in the winter and extended windows also include zero. Continuous PPO thus has a positive point estimate, but the results do not establish reliable superiority or formal equivalence.
+
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\figwidth,height=0.42\textheight,keepaspectratio]{figures/02_fresh_sep2025_cumulative.pdf}
+\includegraphics[width=\figwidth,height=\figmaxheight,keepaspectratio]{figures/02_fresh_sep2025_cumulative.pdf}
 \caption{Cumulative profit on the newly held-out September 2025 period. The DQN reference was selected on validation. Shading represents sample SD across policy seeds, not a confidence interval.}
 \label{fig:holdout}
 \end{figure}
 
-On the new holdout, continuous PPO achieves EUR~6,742.99 compared with EUR~6,593.14 for DQN~3, a difference of EUR~149.85 (2.27\%). The corresponding mean daily advantage of EUR~5.17 has a descriptive 95\% bootstrap interval of EUR~$[-4.30,15.24]$. The primary comparison intervals in the winter and extended windows also include zero. Continuous PPO thus has a positive point estimate, but the results do not establish reliable superiority or formal equivalence.
-
 The auxiliary categorical PPO achieves the highest mean among learned settings in all three windows, reaching EUR~6,831.02 on the holdout. Its performance shows that the continuous policy's larger nominal action space does not automatically confer greater achieved profit. Categorical PPO and DQN~9 share the same command grid, while categorical and continuous PPO share the same algorithm family. These two comparisons help distinguish algorithm and representation effects, although differences in policy heads and optimization workloads remain.
 
-\begin{figure}[htbp]
+Figures~\ref{fig:holdout} and~\ref{fig:learning} complement the final-profit comparison by showing the temporal development of returns and validation performance, respectively. Reporting individual seeds and dispersion is important because the mean ranking alone does not establish statistical dominance.
+
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\figwidth,height=0.42\textheight,keepaspectratio]{figures/03_learning.pdf}
+\includegraphics[width=\figwidth,height=\figmaxheight,keepaspectratio]{figures/03_learning.pdf}
 \caption{Validation learning curves under equal online interaction budgets. Differences in trajectories characterize learning behavior but do not identify an isolated optimization mechanism.}
 \label{fig:learning}
 \end{figure}
 
-Figures~\ref{fig:holdout} and~\ref{fig:learning} complement the final-profit comparison by showing the temporal development of returns and validation performance, respectively. Reporting individual seeds and dispersion is important because the mean ranking alone does not establish statistical dominance.
-
-\FloatBarrier
 \subsection{Economic value of finer power control}
 To distinguish attainable economic value from learned performance, Table~\ref{tab:oracle} compares two optimal schedules with the same perfect price information, one restricted to three projected commands and one allowing continuous power.
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
 \centering\small
-\caption{Perfect-foresight optimum by command space (EUR). Retained value is the three-command optimum divided by the continuous optimum.}
+\caption{Perfect-foresight net profit (EUR) by command space. Retained value is the three-command optimum divided by the continuous optimum.}
 \label{tab:oracle}
-\begin{tabular}{@{}lrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l
+  S[table-format=5.2] S[table-format=5.2]
+  S[table-format=3.2] S[table-format=2.2]@{}}
 \toprule
-Window & Three commands & Continuous & Premium & Retained value\\
+\textbf{Window} &
+{\shortstack[r]{\textbf{Three}\\\textbf{commands}}} &
+{\textbf{Continuous}} &
+{\textbf{Premium}} &
+{\shortstack[r]{\textbf{Retained}\\\textbf{value (\%)}}}\\
 \midrule
-Winter 2024 & 9,618.49 & 9,674.00 & 55.51 & 99.43\%\\
-Jan--Aug 2025 & 47,875.94 & 48,174.18 & 298.24 & 99.38\%\\
-Sep 1--29, 2025 & 7,480.00 & 7,511.20 & 31.20 & 99.58\%\\
+Winter 2024 & 9618.49 & 9674.00 & 55.51 & 99.43\\
+Jan--Aug 2025 & 47875.94 & 48174.18 & 298.24 & 99.38\\
+Sep 1--29, 2025 & 7480.00 & 7511.20 & 31.20 & 99.58\\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
 Across the three windows, the three-command optimum retains more than 99\% of the continuous optimum. On the holdout, the realized premium for finer commands is only EUR~31.20, or EUR~1.08/day, under perfect foresight. This is not a general upper bound on the value of finer actions for a causal learned policy, but it quantifies the small economic premium attainable by two information-matched optimal schedules on these realized price paths.
 
 We next intervene on the trained continuous PPO policies by rounding their commands. Across all three evaluation windows and all three quantization grids, the mean total profit changes by at most 1.10\% (Fig.~\ref{fig:quantization}). On the holdout, continuous PPO earns EUR~6,742.99 and its three-command replay earns EUR~6,731.74. Three-command replay even slightly improves mean return in the extended window.
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\figwidth,height=0.42\textheight,keepaspectratio]{figures/04_quantization.pdf}
+\includegraphics[width=\figwidth,height=\figmaxheight,keepaspectratio]{figures/04_quantization.pdf}
 \caption{Closed-loop command quantization of frozen continuous PPO policies. Policy weights are unchanged; the modified actions produce new subsequent observations. Dots represent policy seeds and bars summarize sample SD.}
 \label{fig:quantization}
 \end{figure}
@@ -300,42 +338,44 @@ J(\pi_{\mathrm{PPO}})-J(\pi_{\mathrm{DQN3}})
 \end{align}
 Here $J$ denotes aggregate empirical net profit on the holdout. Most of the observed point-estimate gap remains even when PPO is restricted to the same nominal command count as DQN. The remaining term is not a pure algorithm effect: PPO was trained continuously, the policy class differs and subsequent states can change. Nevertheless, the small rounding effect provides direct evidence that finer execution magnitudes are not essential for the observed profit of these trained policies.
 
-\begin{figure}[htbp]
+The action distributions and physical constraints help explain this insensitivity (Fig.~\ref{fig:commands}). In September, 36.1\% of continuous-PPO commands are altered by capacity clipping and 11.7\% are affected by terminal reachability; these groups overlap. At the original PPO states, three-command rounding leaves the immediate executed power unchanged in 71.1\% of hours after projection. This is a one-step diagnostic, distinct from the full feedback replay. The continuous oracle itself uses maximum-magnitude or near-idle power in 81.6\% of September hours. Continuous PPO requests an endpoint in 48.5\% of hours, matching the frequency at which its unbounded Gaussian mean lies outside the action box to numerical precision. Endpoint concentration therefore reflects both battery economics and the bounded policy implementation.
+
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\figwidth,height=0.42\textheight,keepaspectratio]{figures/05_requested_power.pdf}
+\includegraphics[width=\figwidth,height=\figmaxheight,keepaspectratio]{figures/05_requested_power.pdf}
 \caption{Requested power distributions. Discrete controllers select grid commands, whereas continuous PPO can request intermediate powers; the common physical projection may map different requests to the same executed power.}
 \label{fig:commands}
 \end{figure}
 
-The action distributions and physical constraints help explain this insensitivity (Fig.~\ref{fig:commands}). In September, 36.1\% of continuous-PPO commands are altered by capacity clipping and 11.7\% are affected by terminal reachability; these groups overlap. At the original PPO states, three-command rounding leaves the immediate executed power unchanged in 71.1\% of hours after projection. This is a one-step diagnostic, distinct from the full feedback replay. The continuous oracle itself uses maximum-magnitude or near-idle power in 81.6\% of September hours. Continuous PPO requests an endpoint in 48.5\% of hours, matching the frequency at which its unbounded Gaussian mean lies outside the action box to numerical precision. Endpoint concentration therefore reflects both battery economics and the bounded policy implementation.
-
-\FloatBarrier
 \subsection{Profit under price uncertainty}
 To characterize the role of hidden future prices, we stratify evaluation days by the realized error of a strictly causal seven-day seasonal price predictor. The boundaries of the low-, medium- and high-difficulty groups are defined by training-day error terciles. Future realized prices are used only to label forecast difficulty retrospectively, never as controller inputs or training targets. This is a diagnostic of prediction difficulty, not an intervention on price volatility.
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
 \centering\small
-\caption{Extended 2025 comparison stratified by price-prediction difficulty. Profits are EUR/day, averaged over five policy seeds.}
+\caption{Extended 2025 comparison by price-prediction difficulty. Profits are in EUR/day, averaged over five policy seeds.}
 \label{tab:difficulty}
-\begin{tabular}{@{}lrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l
+  S[table-format=3.0] S[table-format=3.2]
+  S[table-format=3.2] S[table-format=-1.2]@{}}
 \toprule
-Difficulty & Days & DQN 3 & Continuous PPO & PPO $-$ DQN\\
+\textbf{Difficulty} & {\textbf{Days}} & {\textbf{DQN 3}} &
+{\textbf{Continuous PPO}} & {\textbf{PPO $-$ DQN}}\\
 \midrule
 Low & 57 & 139.32 & 139.82 & 0.50\\
-Medium & 112 & 176.55 & 176.36 & $-0.19$\\
+Medium & 112 & 176.55 & 176.36 & -0.19\\
 High & 74 & 148.75 & 154.33 & 5.59\\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
-\begin{figure}[htbp]
+Continuous PPO has the largest positive mean difference in the high-difficulty group of the extended period (EUR~5.59/day). However, the September results do not show a consistent monotonic relationship, and some groups have few dates (Table~\ref{tab:difficulty}, Fig.~\ref{fig:difficulty}). The evidence does not establish a systematic robustness advantage for continuous control under greater price uncertainty.
+
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\figwidth,height=0.42\textheight,keepaspectratio]{figures/06_price_difficulty.pdf}
+\includegraphics[width=\figwidth,height=\figmaxheight,keepaspectratio]{figures/06_price_difficulty.pdf}
 \caption{Comparison across retrospective price-prediction difficulty strata. The groups characterize forecast errors rather than experimentally controlled uncertainty.}
 \label{fig:difficulty}
 \end{figure}
-
-Continuous PPO has the largest positive mean difference in the high-difficulty group of the extended period (EUR~5.59/day). However, the September results do not show a consistent monotonic relationship, and some groups have few dates (Table~\ref{tab:difficulty}, Fig.~\ref{fig:difficulty}). The evidence does not establish a systematic robustness advantage for continuous control under greater price uncertainty.
 
 Across evaluation windows, the gap to perfect foresight varies much more than the gap between the primary RL controllers. Continuous PPO captures 38.6\% of the foresight value in winter but 89.8\% in September. These differences combine changes in price opportunities, distribution shift, limited information and imperfect learning. The perfect-foresight gap should therefore not be interpreted exclusively as a measure of forecasting error.
 
@@ -428,14 +468,16 @@ All three team members contributed equally to this project. Min Zhou was respons
 \appendix
 \section{Training configurations and implementation checks}
 \label{app:training}
-\begin{table}[htbp]
+\begin{table}[!htbp]
 \centering\small
-\caption{Hyperparameters used for the formal RL experiments. PPO settings apply to both continuous and categorical variants except for the initial Gaussian log standard deviation.}
+\caption{Training hyperparameters. PPO settings apply to both variants except for the Gaussian log standard deviation. A dash denotes a setting that is not applicable.}
 \label{tab:hyper}
-\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\begin{tabularx}{\linewidth}{@{}Y Y Y@{}}
 \toprule
-Parameter & DQN & PPO\\
+\textbf{Parameter} & \textbf{DQN} & \textbf{PPO}\\
 \midrule
+\multicolumn{3}{@{}l}{\textit{Shared training configuration}}\\
+\addlinespace[1pt]
 Online transitions per seed & 122,880 & 122,880\\
 Random seeds & 0--4 & 0--4\\
 Hidden layers & 64, 64 (ReLU) & 64, 64 (Tanh; actor and critic)\\
@@ -443,11 +485,17 @@ Learning rate & $3\times10^{-4}$ & $3\times10^{-4}$\\
 Discount factor & 1 & 1\\
 Reward scaling & $r/100$ & $r/100$\\
 Batch size & 128 & 64\\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Value-based learning}}\\
+\addlinespace[1pt]
 Replay buffer & 100,000 & ---\\
 Learning starts & 1,024 transitions & ---\\
 Training frequency & Every 4 transitions & ---\\
 Target update interval & 1,000 transitions & ---\\
 Exploration schedule & 1 to 0.05 over first 40\% & ---\\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Policy optimization}}\\
+\addlinespace[1pt]
 Rollout length & --- & 1,024\\
 Optimization epochs & --- & 10\\
 GAE $\lambda$ & --- & 0.95\\
@@ -466,9 +514,9 @@ Eight implementation tests cover the SB3 environment API, hand-calculated cash f
 \section{Representative hourly dispatch}
 Figure~\ref{fig:behavior} illustrates the price, battery inventory and power schedules of two policies on the median paired-advantage September day. Seed 0 is fixed; the date and seed are not selected to favor a visually superior run.
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\figwidth,height=0.65\textheight,keepaspectratio]{figures/07_behavior_case.pdf}
+\includegraphics[width=\figwidth,height=0.55\textheight,keepaspectratio]{figures/07_behavior_case.pdf}
 \caption{Representative hourly dispatch under the same price trajectory, showing price opportunities, battery inventory and executed power. The fixed seed and median paired-advantage day provide an illustrative, non-cherry-picked case rather than a statistical comparison.}
 \label{fig:behavior}
 \end{figure}
